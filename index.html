@@ -1,214 +1,238 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Secure Download - Verify</title>
-    <style>
-        /* CLEAN DESIGN CSS (NO BORDERS) */
-        body { font-family: 'Segoe UI', sans-serif; background-color: #ffffff; margin: 0; padding: 0; color: #333; }
-        .sticky-timer-bar { position: sticky; top: 0; z-index: 9999; background: #2c3e50; color: white; text-align: center; padding: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); font-size: 16px; font-weight: bold; border-bottom: 4px solid #e74c3c; }
-        .timer-count { color: #f1c40f; font-size: 22px; background: rgba(0,0,0,0.3); padding: 2px 8px; border-radius: 4px; margin-left: 5px; }
-        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; }
-        .ad-wrapper { margin: 15px 0; text-align: center; padding: 5px 0; background: transparent; border: none; display: flex; justify-content: center; align-items: center; flex-direction: column; overflow: hidden; }
-        h1 { color: #222; font-size: 22px; text-align: center; margin-top: 10px; }
-        p { line-height: 1.7; font-size: 16px; margin-bottom: 15px; text-align: justify; color: #444; }
-        .bottom-action-area { margin-top: 40px; padding: 20px; background: #f8f9fa; border-top: 2px solid #e9ecef; text-align: center; border-radius: 10px; }
-        .status-text { font-weight: bold; font-size: 18px; color: #e74c3c; margin-bottom: 20px; display: block; animation: pulse 1.5s infinite; }
-        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
-        .btn { background-color: #007bff; color: white; padding: 14px 40px; font-size: 18px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; display: none; width: 100%; max-width: 300px; margin: 0 auto; transition: transform 0.2s; }
-        .btn:hover { background-color: #0056b3; transform: scale(1.02); }
-        /* Loading Screen */
-        #loading-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: white; z-index: 10000; display: flex; justify-content: center; align-items: center; flex-direction: column; }
-    </style>
-</head>
-<body>
+<style>
+    body { overflow-x: hidden; margin: 0; padding: 0; }
+    .blog-admin-wrapper {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: #ffffff; z-index: 999999; overflow-y: auto;
+        font-family: 'Segoe UI', sans-serif; color: #333;
+    }
 
-    <div id="loading-overlay">
-        <h2>Loading Secure Link...</h2>
-        <p>Please wait...</p>
+    /* --- ADMIN PANEL (শুরুতে লুকানো থাকবে) --- */
+    #admin-panel { display: none; min-height: 100vh; justify-content: center; align-items: center; flex-direction: column; background: #f4f6f8; }
+    .admin-card { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); width: 90%; max-width: 400px; text-align: center; }
+    .admin-input { width: 90%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; }
+    .admin-btn { background: #28a745; color: white; padding: 12px; border: none; width: 100%; border-radius: 5px; cursor: pointer; font-size: 16px; }
+    .result-box { margin-top: 15px; padding: 10px; background: #d1e7dd; display: none; word-break: break-all; border-radius: 5px; }
+
+    /* --- DOWNLOAD PANEL (শুরুতে দৃশ্যমান থাকবে) --- */
+    #download-panel { display: block; } 
+    .sticky-timer-bar { position: sticky; top: 0; z-index: 1000000; background: #2c3e50; color: white; text-align: center; padding: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); font-size: 16px; font-weight: bold; border-bottom: 4px solid #e74c3c; }
+    .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; min-height: 100vh; }
+    
+    /* --- AD WRAPPER FIX (জায়গা ধরে রাখবে) --- */
+    .ad-wrapper { 
+        margin: 15px auto; 
+        text-align: center; 
+        background: #f9f9f9; /* অ্যাডের জায়গা বোঝার জন্য হালকা কালার */
+        display: flex; 
+        justify-content: center; 
+        align-items: center;
+        overflow: hidden;
+        min-height: 50px; /* অ্যাড না আসলেও জায়গা থাকবে */
+        border: 1px dashed #eee;
+    }
+    
+    .btn { background-color: #007bff; color: white; padding: 15px 40px; font-size: 18px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; display: none; width: 100%; max-width: 300px; margin: 20px auto; }
+    .bottom-area { margin-top: 40px; padding: 20px; background: #f8f9fa; border-top: 2px solid #eee; text-align: center; border-radius: 10px; }
+    #loading-screen { position: fixed; top:0; left:0; width:100%; height:100%; background: white; z-index: 1000001; display: flex; justify-content: center; align-items: center; flex-direction: column; }
+</style>
+
+<div class="blog-admin-wrapper">
+
+    <div id="loading-screen">
+        <h2>Loading System...</h2>
+        <p>Connecting to secure server...</p>
     </div>
 
-    <script type='text/javascript' src='//shorterwanderer.com/59/77/54/597754abe065552b1208b2fea7ecc1ce.js'></script>
-
-    <div class="sticky-timer-bar">
-        <span id="step-indicator">STEP 1: WAIT FOR TIMER</span>
-        <span id="timer" class="timer-count">15</span> s
-    </div>
-
-    <div class="container">
-        <div class="ad-wrapper">
-            <script type="text/javascript"> atOptions = { 'key' : '0da7f6eff9cf10bf7c3289f2fb94727e', 'format' : 'iframe', 'height' : 90, 'width' : 728, 'params' : {} }; </script>
-            <script type="text/javascript" src="//shorterwanderer.com/0da7f6eff9cf10bf7c3289f2fb94727e/invoke.js"></script>
-        </div>
-
-        <h1>Download File: Secure Server Access</h1>
-
-        <div class="ad-wrapper">
-            <script type="text/javascript"> atOptions = { 'key' : '271015e6815d5eb6a0399c450c2fdc20', 'format' : 'iframe', 'height' : 50, 'width' : 320, 'params' : {} }; </script>
-            <script type="text/javascript" src="//shorterwanderer.com/271015e6815d5eb6a0399c450c2fdc20/invoke.js"></script>
-        </div>
-
-        <p>Welcome to the download page. For security reasons and to prevent automated bot traffic, we use a 2-step verification timer. Please wait for the timer above to finish.</p>
-
-        <div class="ad-wrapper">
-            <script type="text/javascript"> atOptions = { 'key' : '7961bbc08a9c519588beb0d719f55389', 'format' : 'iframe', 'height' : 250, 'width' : 300, 'params' : {} }; </script>
-            <script type="text/javascript" src="//shorterwanderer.com/7961bbc08a9c519588beb0d719f55389/invoke.js"></script>
-        </div>
-
-        <p>Once the timer hits zero, scroll down to the bottom of the page. You will find a "Continue" button. Clicking it will take you to the final verification step.</p>
-
-        <div class="ad-wrapper">
-            <script type="text/javascript"> atOptions = { 'key' : '584da5cc8df5b504560bafb131a24b7d', 'format' : 'iframe', 'height' : 60, 'width' : 468, 'params' : {} }; </script>
-            <script type="text/javascript" src="//shorterwanderer.com/584da5cc8df5b504560bafb131a24b7d/invoke.js"></script>
-        </div>
-
-        <div class="ad-wrapper">
-            <div style="margin-bottom: 20px;">
-                <script type="text/javascript"> atOptions = { 'key' : '5baf57301b8c740b7ece9f1540867a9b', 'format' : 'iframe', 'height' : 600, 'width' : 160, 'params' : {} }; </script>
-                <script type="text/javascript" src="//shorterwanderer.com/5baf57301b8c740b7ece9f1540867a9b/invoke.js"></script>
+    <div id="admin-panel">
+        <div class="admin-card">
+            <h2>STC URL Shortener</h2>
+            <p>Paste Your URL:</p>
+            <input type="text" id="longUrl" class="admin-input" placeholder="https://..." required>
+            <button class="admin-btn" id="genBtn">Generate Link</button>
+            <div class="result-box" id="resultBox">
+                <small>Copy Link:</small><br>
+                <input type="text" id="shortUrl" class="admin-input" readonly onclick="this.select()">
             </div>
-            <div>
-                <script type="text/javascript"> atOptions = { 'key' : '34f1c9a50afd9914cd2611dd184ac8a5', 'format' : 'iframe', 'height' : 300, 'width' : 160, 'params' : {} }; </script>
-                <script type="text/javascript" src="//shorterwanderer.com/34f1c9a50afd9914cd2611dd184ac8a5/invoke.js"></script>
-            </div>
-        </div>
-
-        <div class="bottom-action-area" id="action-section">
-            <div class="ad-wrapper">
-                <script async="async" data-cfasync="false" src="//shorterwanderer.com/471b7d8b780bd3d5d9a73b6540de1fe3/invoke.js"></script>
-                <div id="container-471b7d8b780bd3d5d9a73b6540de1fe3"></div>
-            </div>
-
-            <span id="wait-text" class="status-text">SCROLL UP & WAIT FOR TIMER...</span>
-            <button id="btn-step-1" class="btn">CONTINUE DOWNLOAD</button>
-            <button id="btn-step-2" class="btn">GET FINAL LINK</button>
         </div>
     </div>
 
-    <script type="module">
-        // Import Firebase
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
-        import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore.js";
+    <div id="download-panel">
+        <script type='text/javascript' src='//shorterwanderer.com/59/77/54/597754abe065552b1208b2fea7ecc1ce.js'></script>
+        
+        <div class="sticky-timer-bar">
+            <span>PLEASE WAIT: </span><span id="timer" style="color: #f1c40f; font-size: 22px;">15</span> s
+        </div>
 
-        // আপনার দেওয়া কনফিগারেশন
-        const firebaseConfig = {
-            apiKey: "AIzaSyBE54MB5e9zAsCr-40sh_rbGU8nwylFI_w",
-            authDomain: "mylinkshortener-77ff0.firebaseapp.com",
-            projectId: "mylinkshortener-77ff0",
-            storageBucket: "mylinkshortener-77ff0.firebasestorage.app",
-            messagingSenderId: "219157672598",
-            appId: "1:219157672598:web:619402200b2168408e08b7",
-            measurementId: "G-WXGKQV6VWJ"
-        };
+        <div class="container">
+            <div class="ad-wrapper" style="min-height: 90px;">
+                <script type="text/javascript"> atOptions = { 'key' : '0da7f6eff9cf10bf7c3289f2fb94727e', 'format' : 'iframe', 'height' : 90, 'width' : 728, 'params' : {} }; </script>
+                <script type="text/javascript" src="//shorterwanderer.com/0da7f6eff9cf10bf7c3289f2fb94727e/invoke.js"></script>
+            </div>
 
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
+            <h1 style="text-align: center;">Secure Download Page</h1>
+            
+            <div class="ad-wrapper" style="min-height: 50px;">
+                <script type="text/javascript"> atOptions = { 'key' : '271015e6815d5eb6a0399c450c2fdc20', 'format' : 'iframe', 'height' : 50, 'width' : 320, 'params' : {} }; </script>
+                <script type="text/javascript" src="//shorterwanderer.com/271015e6815d5eb6a0399c450c2fdc20/invoke.js"></script>
+            </div>
 
-        // --- SETTINGS ---
-        const adDirectLink = "https://shorterwanderer.com/j1wei2b16v?key=5a6dbc0c1ff361f823ec8642da2a03dc";
-        const waitSeconds = 15;
-        let finalDestination = "";
+            <p>Please wait for the verification timer to finish. We are checking your connection quality.</p>
 
-        // --- GET URL ID FROM LINK (index.html?id=xxxxx) ---
-        async function fetchLink() {
-            const urlParams = new URLSearchParams(window.location.search);
-            const docId = urlParams.get('id');
+            <div class="ad-wrapper" style="min-height: 250px;">
+                <script type="text/javascript"> atOptions = { 'key' : '7961bbc08a9c519588beb0d719f55389', 'format' : 'iframe', 'height' : 250, 'width' : 300, 'params' : {} }; </script>
+                <script type="text/javascript" src="//shorterwanderer.com/7961bbc08a9c519588beb0d719f55389/invoke.js"></script>
+            </div>
 
-            if (!docId) {
-                document.getElementById('loading-overlay').innerHTML = "<h2>Invalid Link</h2><p>Please check your URL.</p>";
-                return;
-            }
+            <div class="bottom-area">
+                <h3 id="wait-msg" style="color: red; animation: blink 1s infinite;">SCROLL UP & WAIT...</h3>
+                
+                <div class="ad-wrapper" style="min-height: 100px;">
+                    <script async="async" data-cfasync="false" src="//shorterwanderer.com/471b7d8b780bd3d5d9a73b6540de1fe3/invoke.js"></script>
+                    <div id="container-471b7d8b780bd3d5d9a73b6540de1fe3"></div>
+                </div>
 
-            try {
-                const docRef = doc(db, "links", docId);
-                const docSnap = await getDoc(docRef);
+                <button id="btn-step-1" class="btn">CONTINUE</button>
+                <button id="btn-step-2" class="btn">GET LINK</button>
+            </div>
 
-                if (docSnap.exists()) {
-                    finalDestination = docSnap.data().original_url;
-                    document.getElementById('loading-overlay').style.display = 'none'; // পেজ দেখাও
-                    startStep1(); // টাইমার শুরু করো
-                } else {
-                    document.getElementById('loading-overlay').innerHTML = "<h2>Link Expired or Not Found</h2>";
-                }
-            } catch (e) {
-                console.error("Error:", e);
-                document.getElementById('loading-overlay').innerHTML = "<h2>System Error</h2>";
-            }
+            <div class="ad-wrapper" style="min-height: 60px;">
+                <script type="text/javascript"> atOptions = { 'key' : '584da5cc8df5b504560bafb131a24b7d', 'format' : 'iframe', 'height' : 60, 'width' : 468, 'params' : {} }; </script>
+                <script type="text/javascript" src="//shorterwanderer.com/584da5cc8df5b504560bafb131a24b7d/invoke.js"></script>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
+    import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyBE54MB5e9zAsCr-40sh_rbGU8nwylFI_w",
+        authDomain: "mylinkshortener-77ff0.firebaseapp.com",
+        projectId: "mylinkshortener-77ff0",
+        storageBucket: "mylinkshortener-77ff0.firebasestorage.app",
+        messagingSenderId: "219157672598",
+        appId: "1:219157672598:web:619402200b2168408e08b7",
+        measurementId: "G-WXGKQV6VWJ"
+    };
+
+    let app, db;
+    try {
+        app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+    } catch (error) { console.error(error); }
+
+    // --- KEY CHANGE: Check ID immediately ---
+    const urlParams = new URLSearchParams(window.location.search);
+    const docId = urlParams.get('id');
+
+    // যদি ID না থাকে, তাহলে ডাউনলোড প্যানেল লুকাও এবং অ্যাডমিন দেখাও
+    // যদি ID থাকে, ডাউনলোড প্যানেল খোলাই থাকবে (তাই অ্যাড লোড হবে)
+    if (!docId) {
+        document.getElementById('download-panel').style.display = 'none';
+        document.getElementById('admin-panel').style.display = 'flex';
+        document.getElementById('loading-screen').style.display = 'none';
+    } else {
+        // ID আছে, ডাটা ফেচ করো
+        initDownloadPage(docId);
+    }
+
+    // --- ADMIN LOGIC ---
+    document.getElementById('genBtn').addEventListener('click', async () => {
+        const longUrl = document.getElementById('longUrl').value.trim();
+        const btn = document.getElementById('genBtn');
+        
+        if (!longUrl) return alert("Please enter a valid URL!");
+
+        btn.innerText = "Generating...";
+        const id = Math.random().toString(36).substring(2, 8);
+        
+        try {
+            await setDoc(doc(db, "links", id), { original_url: longUrl, createdAt: new Date() });
+            
+            let currentUrl = window.location.href.split('?')[0]; 
+            const finalLink = currentUrl + "?id=" + id;
+            
+            document.getElementById('shortUrl').value = finalLink;
+            document.getElementById('resultBox').style.display = 'block';
+            btn.innerText = "Generate Another";
+        } catch (e) {
+            alert("Error: " + e.message + "\nCheck Firebase Rules!");
+            btn.innerText = "Try Again";
         }
+    });
 
-        // --- LOGIC STARTS ---
-        fetchLink(); // ডাটাবেস থেকে লিংক আনো
+    // --- DOWNLOAD LOGIC ---
+    async function initDownloadPage(id) {
+        try {
+            const docSnap = await getDoc(doc(db, "links", id));
+            if (docSnap.exists()) {
+                window.finalDestination = docSnap.data().original_url;
+                document.getElementById('loading-screen').style.display = 'none';
+                // Timer starts automatically as page is already visible
+                startTimer();
+            } else {
+                document.body.innerHTML = "<h2 style='text-align:center;margin-top:50px;'>Link Expired or Not Found</h2>";
+            }
+        } catch (e) {
+            alert("System Error: " + e.message);
+        }
+    }
 
-        // Variables
-        const timerDisplay = document.getElementById('timer');
-        const stepIndicator = document.getElementById('step-indicator');
-        const waitText = document.getElementById('wait-text');
+    // --- TIMER & ADS LOGIC ---
+    const adDirectLink = "https://shorterwanderer.com/j1wei2b16v?key=5a6dbc0c1ff361f823ec8642da2a03dc";
+    let step1Clicked = false;
+    let step2Clicked = false;
+
+    function startTimer() {
+        let time = 15;
+        const timerEl = document.getElementById('timer');
         const btn1 = document.getElementById('btn-step-1');
-        const btn2 = document.getElementById('btn-step-2');
-        let step1ClickedOnce = false;
-        let step2ClickedOnce = false;
-        let timeLeft = waitSeconds;
+        const waitMsg = document.getElementById('wait-msg');
 
-        // --- STEP 1 TIMER ---
-        function startStep1() {
-            const timer1 = setInterval(() => {
-                timeLeft--;
-                timerDisplay.innerText = timeLeft;
-                if (timeLeft <= 0) {
-                    clearInterval(timer1);
-                    timerDisplay.innerText = "0";
-                    stepIndicator.innerText = "STEP 1 COMPLETE";
-                    stepIndicator.style.color = "#2ecc71";
-                    waitText.style.display = "none";
-                    btn1.style.display = "block";
+        const interval = setInterval(() => {
+            time--;
+            timerEl.innerText = time;
+            if (time <= 0) {
+                clearInterval(interval);
+                waitMsg.style.display = 'none';
+                btn1.style.display = 'block';
+            }
+        }, 1000);
+    }
+
+    document.getElementById('btn-step-1').addEventListener('click', function() {
+        if (!step1Clicked) {
+            window.open(adDirectLink, '_blank');
+            step1Clicked = true;
+        } else {
+            this.style.display = 'none';
+            document.getElementById('wait-msg').style.display = 'block';
+            document.getElementById('wait-msg').innerText = "VERIFYING STEP 2...";
+            window.scrollTo({top: 0, behavior: 'smooth'});
+            
+            let time = 15;
+            document.getElementById('timer').innerText = time;
+            const interval = setInterval(() => {
+                time--;
+                document.getElementById('timer').innerText = time;
+                if (time <= 0) {
+                    clearInterval(interval);
+                    document.getElementById('wait-msg').style.display = 'none';
+                    document.getElementById('btn-step-2').style.display = 'block';
                 }
             }, 1000);
         }
+    });
 
-        // --- CLICK HANDLERS ---
-        btn1.addEventListener('click', () => {
-            if (!step1ClickedOnce) {
-                window.open(adDirectLink, '_blank');
-                step1ClickedOnce = true;
-            } else {
-                setupStep2();
-            }
-        });
-
-        btn2.addEventListener('click', () => {
-            if (!step2ClickedOnce) {
-                window.open(adDirectLink, '_blank');
-                step2ClickedOnce = true;
-            } else {
-                if(finalDestination) window.location.href = finalDestination;
-            }
-        });
-
-        // --- STEP 2 SETUP ---
-        function setupStep2() {
-            btn1.style.display = "none";
-            waitText.style.display = "block";
-            waitText.innerText = "Verifying... Please Wait";
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-
-            timeLeft = waitSeconds;
-            timerDisplay.innerText = timeLeft;
-            stepIndicator.innerText = "STEP 2: FINAL CHECK";
-            stepIndicator.style.color = "#f1c40f";
-
-            const timer2 = setInterval(() => {
-                timeLeft--;
-                timerDisplay.innerText = timeLeft;
-                if (timeLeft <= 0) {
-                    clearInterval(timer2);
-                    stepIndicator.innerText = "LINK READY!";
-                    waitText.style.display = "none";
-                    btn2.style.display = "block";
-                }
-            }, 1000);
+    document.getElementById('btn-step-2').addEventListener('click', function() {
+        if (!step2Clicked) {
+            window.open(adDirectLink, '_blank');
+            step2Clicked = true;
+        } else {
+            window.location.href = window.finalDestination;
         }
-    </script>
-
-</body>
-</html>
+    });
+</script>
